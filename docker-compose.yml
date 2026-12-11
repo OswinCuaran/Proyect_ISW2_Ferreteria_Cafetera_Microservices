@@ -232,6 +232,15 @@ services:
       - inventario
       - catalogo
       - compras
+  #Interfaz
+  frontend:
+    build: ./frontend
+    container_name: frontend
+    ports:
+      - "8081:80"            
+    depends_on:
+      - gateway
+   
 
 # Volúmenes donde Docker guarda los datos de las bases de datos
 volumes:

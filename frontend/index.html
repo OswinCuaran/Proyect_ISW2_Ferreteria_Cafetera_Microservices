@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ferretería Cafetera</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- ============ Pantalla de login ============ -->
+<main id="login-screen" class="login-wrap">
+  <form id="login-form" class="card login-card" autocomplete="on">
+    <div class="brand"><span class="logo">FC</span><div><h1>Ferretería Cafetera</h1><p>Sistema de inventarios</p></div></div>
+    <label>Correo
+      <input type="email" id="email" name="email" required autocomplete="username" placeholder="admin@ferreteria.com">
+    </label>
+    <label>Contraseña
+      <input type="password" id="password" name="password" required autocomplete="current-password">
+    </label>
+    <p id="login-error" class="error" role="alert" hidden></p>
+    <button class="btn primary" type="submit">Iniciar sesión</button>
+  </form>
+</main>
+
+<!-- ============ Aplicación ============ -->
+<div id="app" class="app" hidden>
+  <header class="topbar">
+    <div class="brand small"><span class="logo">FC</span><strong>Ferretería Cafetera</strong></div>
+    <nav id="nav" class="nav" aria-label="Secciones"></nav>
+    <div class="user">
+      <span id="user-name"></span>
+      <span id="user-role" class="pill"></span>
+      <button id="logout" class="btn ghost">Salir</button>
+    </div>
+  </header>
+  <main id="view" class="view"></main>
+</div>
+
+<!-- ============ Formulario genérico (crear / editar / confirmar) ============ -->
+<dialog id="form-dialog">
+  <form id="form-dialog-form" method="dialog" class="dialog-form">
+    <h2 id="form-title"></h2>
+    <p id="form-text" class="sub" hidden></p>
+    <div id="form-fields" class="grid2"></div>
+    <p id="form-error" class="error" role="alert" hidden></p>
+    <div class="actions">
+      <button type="button" id="form-cancel" class="btn ghost">Cancelar</button>
+      <button type="submit" id="form-submit" class="btn primary">Guardar</button>
+    </div>
+  </form>
+</dialog>
+<div id="toast" class="toast" role="status" hidden></div>
+
+<script src="app.js"></script>
+</body>
+</html>
