@@ -1,0 +1,308 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  background: #f4f1ec;
+  color: #2b2420;
+}
+
+h1, h2, h3 {
+  margin: 0 0 8px;
+}
+
+h2 {
+  font-size: 1.5rem;
+}
+
+h3 {
+  font-size: 1.05rem;
+}
+
+.muted {
+  color: #7a6f66;
+  margin-top: 0;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.logo {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  background: #6b3e1f;
+  color: #fff;
+  font-weight: 700;
+}
+
+.login {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+
+.login-card {
+  width: 100%;
+  max-width: 380px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.login-card h1 {
+  font-size: 1.3rem;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 10px 24px;
+  background: #fff;
+  border-bottom: 1px solid #e5ddd3;
+  flex-wrap: wrap;
+}
+
+.nav {
+  display: flex;
+  gap: 4px;
+  flex: 1;
+  flex-wrap: wrap;
+}
+
+.nav button {
+  border: none;
+  background: none;
+  padding: 8px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.95rem;
+  color: #4a3f38;
+}
+
+.nav button:hover {
+  background: #f4f1ec;
+}
+
+.nav button.active {
+  background: #6b3e1f;
+  color: #fff;
+}
+
+.session {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pill {
+  font-size: 0.75rem;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #efe4d6;
+  color: #6b3e1f;
+  font-weight: 600;
+}
+
+.content {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+.card {
+  background: #fff;
+  border: 1px solid #e5ddd3;
+  border-radius: 10px;
+  padding: 18px;
+  margin-bottom: 16px;
+  overflow-x: auto;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.stat span {
+  display: block;
+  color: #7a6f66;
+  font-size: 0.9rem;
+}
+
+.stat strong {
+  display: block;
+  font-size: 1.8rem;
+  margin-top: 6px;
+  color: #6b3e1f;
+}
+
+.big {
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: #6b3e1f;
+  margin: 4px 0 12px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  align-items: start;
+}
+
+.grid.wide {
+  grid-template-columns: 2fr 1fr;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+label.inline {
+  max-width: 420px;
+  margin-bottom: 16px;
+}
+
+input, select {
+  font: inherit;
+  font-weight: 400;
+  padding: 8px 10px;
+  border: 1px solid #d6cbbd;
+  border-radius: 6px;
+  background: #fff;
+}
+
+.toolbar {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+  max-width: 480px;
+}
+
+.toolbar input {
+  flex: 1;
+}
+
+.btn {
+  font: inherit;
+  border: none;
+  border-radius: 6px;
+  padding: 9px 16px;
+  background: #6b3e1f;
+  color: #fff;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.btn:hover {
+  background: #573217;
+}
+
+.btn:disabled {
+  opacity: 0.6;
+}
+
+.btn.ghost {
+  background: transparent;
+  color: #6b3e1f;
+  border: 1px solid #d6cbbd;
+}
+
+.btn.small {
+  padding: 4px 10px;
+  font-size: 0.85rem;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+}
+
+th, td {
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid #efe8df;
+}
+
+td:first-child {
+  white-space: nowrap;
+}
+
+th {
+  color: #7a6f66;
+  font-weight: 600;
+}
+
+tfoot td {
+  font-weight: 700;
+}
+
+tr.low td {
+  background: #fdecea;
+}
+
+.status {
+  font-size: 0.8rem;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #efe8df;
+}
+
+.status.enviada {
+  background: #e3effc;
+}
+
+.status.recibida {
+  background: #e5f5e8;
+}
+
+.status.recibida_parcial {
+  background: #fff4dc;
+}
+
+.status.cancelada {
+  background: #fdecea;
+}
+
+.error {
+  color: #b42318;
+  background: #fdecea;
+  padding: 8px 12px;
+  border-radius: 6px;
+}
+
+.success {
+  color: #146c2e;
+  background: #e5f5e8;
+  padding: 8px 12px;
+  border-radius: 6px;
+}
+
+@media (max-width: 800px) {
+  .grid, .grid.wide {
+    grid-template-columns: 1fr;
+  }
+}
