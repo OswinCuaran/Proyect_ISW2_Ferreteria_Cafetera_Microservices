@@ -1,0 +1,81 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: catalogo
+  namespace: ferreteria-cafetera
+  labels:
+    app: catalogo
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: catalogo
+  template:
+    metadata:
+      labels:
+        app: catalogo
+        tier: backend
+    spec:
+      initContainers:
+        - name: esperar-base-de-datos
+          image: busybox:1.36
+          command: ["sh", "-c", "until nc -z mysql-catalogo 3306; do echo esperando mysql-catalogo; sleep 3; done"]
+      containers:
+        - name: catalogo
+          image: ferreteria/catalogo:1.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 3000
+          envFrom:
+            - configMapRef:
+                name: catalogo-config
+          env:
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: ferreteria-secrets
+                  key: CATALOGO_DB_PASSWORD
+            - name: INTERNAL_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: ferreteria-secrets
+                  key: INTERNAL_TOKEN
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 5
+            failureThreshold: 36
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 20
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: "500m"
+              memory: 256Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: catalogo
+  namespace: ferreteria-cafetera
+spec:
+  type: ClusterIP
+  selector:
+    app: catalogo
+  ports:
+    - name: http
+      port: 3000
+      targetPort: http

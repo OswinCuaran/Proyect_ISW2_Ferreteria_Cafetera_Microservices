@@ -23,6 +23,7 @@ services:
   # API Gateway (Laravel)
   gateway:
     build: ./gateway                              # Se construye desde gateway/Dockerfile
+    image: ferreteria/gateway:1.0
     container_name: gateway                       # Nombre del contenedor
     ports:
       - "8000:8000"                               # 8000 en el computador y en el contenedor
@@ -54,6 +55,7 @@ services:
   # Microservicio de Proveedores (Django)
   proveedores:
     build: ./proveedores
+    image: ferreteria/proveedores:1.0
     container_name: proveedores
     ports:
       - "8002:8000"
@@ -93,6 +95,7 @@ services:
   # Microservicio de Inventario (Django)
   inventario:
     build: ./inventario                           # Se construye desde inventario/Dockerfile
+    image: ferreteria/inventario:1.0
     container_name: inventario
     ports:
       - "8001:8000"                               # 8001 en el computador, 8000 dentro del contenedor
@@ -154,6 +157,7 @@ services:
   # Microservicio de Catalogo (Express)
   catalogo:
     build: ./catalogo
+    image: ferreteria/catalogo:1.0
     container_name: catalogo
     ports:
       - "3001:3000"
@@ -176,6 +180,7 @@ services:
   # Microservicio de Compras y devoluciones (Flask)
   compras:
     build: ./compras                              # Se construye desde compras/Dockerfile
+    image: ferreteria/compras:1.0
     container_name: compras
     ports:
       - "5001:5000"                               # 5001 en el computador, 5000 dentro del contenedor
@@ -199,6 +204,7 @@ services:
   # Microservicio de Notificaciones (Express)
   notificaciones:
     build: ./notificaciones
+    image: ferreteria/notificaciones:1.0
     container_name: notificaciones
     ports:
       - "3002:3000"
@@ -218,6 +224,7 @@ services:
   # Microservicio de Reportes y dashboard (Flask)
   reportes:
     build: ./reportes
+    image: ferreteria/reportes:1.0
     container_name: reportes
     ports:
       - "5002:5000"
@@ -232,6 +239,16 @@ services:
       - inventario
       - catalogo
       - compras
+
+  # Frontend en React, servido con nginx
+  frontend:
+    build: ./frontend
+    image: ferreteria/frontend:1.0
+    container_name: frontend
+    ports:
+      - "8081:80"                                 # La página queda en http://localhost:8081
+    depends_on:
+      - gateway
 
 # Volúmenes donde Docker guarda los datos de las bases de datos
 volumes:
