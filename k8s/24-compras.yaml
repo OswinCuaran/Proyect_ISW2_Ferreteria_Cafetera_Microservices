@@ -1,0 +1,81 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: compras
+  namespace: ferreteria-cafetera
+  labels:
+    app: compras
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: compras
+  template:
+    metadata:
+      labels:
+        app: compras
+        tier: backend
+    spec:
+      initContainers:
+        - name: esperar-base-de-datos
+          image: busybox:1.36
+          command: ["sh", "-c", "until nc -z mysql-compras 3306; do echo esperando mysql-compras; sleep 3; done"]
+      containers:
+        - name: compras
+          image: ferreteria/compras:1.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 5000
+          envFrom:
+            - configMapRef:
+                name: compras-config
+          env:
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: ferreteria-secrets
+                  key: COMPRAS_DB_PASSWORD
+            - name: INTERNAL_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: ferreteria-secrets
+                  key: INTERNAL_TOKEN
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 5
+            failureThreshold: 36
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 20
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: "500m"
+              memory: 384Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: compras
+  namespace: ferreteria-cafetera
+spec:
+  type: ClusterIP
+  selector:
+    app: compras
+  ports:
+    - name: http
+      port: 5000
+      targetPort: http

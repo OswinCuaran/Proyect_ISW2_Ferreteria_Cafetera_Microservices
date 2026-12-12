@@ -70,7 +70,7 @@ docker logs -f gateway
 
 En `gateway/.env` se completan la contraseña de la base de datos, el token interno y los datos del primer Administrador (`ADMIN_EMAIL`, `ADMIN_PASSWORD` y `ADMIN_SECURITY_ANSWER`). El token interno tiene que coincidir con el del `.env` de la raíz, porque con él los microservicios reconocen que la petición viene del Gateway.
 
-Al arrancar, el contenedor genera la llave de la aplicación si no existe, crea las tablas y carga los roles, los permisos, las preguntas de seguridad y el primer Administrador. Si el Administrador ya existe, lo deja como está.
+Al arrancar, el contenedor genera la llave de la aplicación si no existe, crea las tablas y carga los roles, los permisos, las preguntas de seguridad y el primer Administrador. Si el Administrador ya existe, lo deja como está. En Kubernetes, donde `APP_ENV` es `production`, además deja en caché la configuración y las rutas de Laravel para responder más rápido.
 
 ## Requisitos que cubre
 

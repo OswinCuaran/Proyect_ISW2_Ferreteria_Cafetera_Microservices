@@ -1,0 +1,72 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: reportes
+  namespace: ferreteria-cafetera
+  labels:
+    app: reportes
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: reportes
+  template:
+    metadata:
+      labels:
+        app: reportes
+        tier: backend
+    spec:
+      containers:
+        - name: reportes
+          image: ferreteria/reportes:1.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 5000
+          envFrom:
+            - configMapRef:
+                name: reportes-config
+          env:
+            - name: INTERNAL_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: ferreteria-secrets
+                  key: INTERNAL_TOKEN
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 5
+            failureThreshold: 36
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 20
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: "500m"
+              memory: 384Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: reportes
+  namespace: ferreteria-cafetera
+spec:
+  type: ClusterIP
+  selector:
+    app: reportes
+  ports:
+    - name: http
+      port: 5000
+      targetPort: http

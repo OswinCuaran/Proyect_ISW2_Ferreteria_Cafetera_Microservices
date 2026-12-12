@@ -1,0 +1,89 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: solo-gateway-a-mysql-gateway
+  namespace: ferreteria-cafetera
+spec:
+  podSelector:
+    matchLabels:
+      app: mysql-gateway
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: gateway
+      ports:
+        - port: 3306
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: solo-inventario-a-mysql-inventario
+  namespace: ferreteria-cafetera
+spec:
+  podSelector:
+    matchLabels:
+      app: mysql-inventario
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: inventario
+      ports:
+        - port: 3306
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: solo-proveedores-a-mysql-proveedores
+  namespace: ferreteria-cafetera
+spec:
+  podSelector:
+    matchLabels:
+      app: mysql-proveedores
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: proveedores
+      ports:
+        - port: 3306
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: solo-catalogo-a-mysql-catalogo
+  namespace: ferreteria-cafetera
+spec:
+  podSelector:
+    matchLabels:
+      app: mysql-catalogo
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: catalogo
+      ports:
+        - port: 3306
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: solo-compras-a-mysql-compras
+  namespace: ferreteria-cafetera
+spec:
+  podSelector:
+    matchLabels:
+      app: mysql-compras
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: compras
+      ports:
+        - port: 3306

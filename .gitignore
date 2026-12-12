@@ -17,3 +17,6 @@ Thumbs.db
 
 # Logs
 *.log
+
+# Secretos de Kubernetes
+k8s/secrets.env
