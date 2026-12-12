@@ -1,2 +1,2 @@
 Method,Name,Error,Occurrences,First Seen,Last Seen
-GET,GET reportes/dashboard,HTTPError('503 Server Error: Service Unavailable for url: GET reportes/dashboard'),7835,2026-11-24T04:31:58Z,2026-11-24T04:33:28Z
+GET,GET reportes/dashboard,RemoteDisconnected('Remote end closed connection without response'),6,2026-12-12T22:04:09Z,2026-12-12T22:05:33Z
