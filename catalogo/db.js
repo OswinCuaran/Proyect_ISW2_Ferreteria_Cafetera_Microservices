@@ -9,6 +9,7 @@ const pool = mysql.createPool({
   waitForConnections: true,
   connectionLimit: 10,
   decimalNumbers: true,
+  allowPublicKeyRetrieval: true,
 });
 
 module.exports = pool;
