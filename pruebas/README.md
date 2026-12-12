@@ -92,3 +92,28 @@ Para los otros escenarios se cambian los usuarios, la velocidad y el nombre del 
 Al terminar cada ejecución, la terminal muestra si se cumple el requisito REQ-NF-005: que el 95 % de las consultas de stock (O06) responda en menos de 2 segundos.
 
 Los tiempos dependen del computador, porque Locust y los trece contenedores corren en la misma máquina. Si en el escenario de estrés aparecen errores `503 SERVICIO_NO_DISPONIBLE`, quiere decir que un microservicio tardó más de 2 segundos en responderle al Gateway.
+
+## Optimizaciones
+
+Las primeras pruebas, hechas con Docker Compose, mostraron dos problemas en el Gateway. Al comienzo de cada prueba las respuestas tardaban varios segundos porque Apache arrancaba con muy pocos procesos y tenía que crear más a medida que llegaban usuarios. Además, por encima de 150 usuarios el sistema no atendía más peticiones por segundo, porque cada usuario dejaba ocupado un proceso de Apache con su conexión abierta mientras esperaba para hacer la siguiente petición.
+
+Con base en eso se hicieron estos cambios:
+
+- Apache arranca con 20 procesos listos en lugar de 5 y mantiene siempre entre 20 y 40 libres.
+- Una conexión inactiva se cierra después de 1 segundo en lugar de 5, así los procesos quedan libres para otros usuarios.
+- PHP guarda el código ya compilado en memoria con OPcache, y en Kubernetes Laravel deja en caché su configuración y sus rutas al arrancar.
+- En Kubernetes el Gateway pasa de 1 a 4 réplicas cuando el uso de procesador sube del 60 por ciento, e Inventario de 1 a 3.
+
+## Pruebas después de las optimizaciones
+
+Se repiten los mismos escenarios contra el sistema desplegado en Kubernetes. La prueba de estrés dura dos minutos para que el escalado automático alcance a reaccionar. Desde la carpeta `pruebas`, en Ubuntu:
+
+```bash
+GATEWAY=http://$(minikube ip):30080
+~/.venvs/locust/bin/python -m locust -f locustfile_oswin.py --host $GATEWAY --autostart -u 50 -r 10 -t 40s --html resultados/4_carga_normal_k8s.html
+~/.venvs/locust/bin/python -m locust -f locustfile_oswin.py --host $GATEWAY --autostart -u 150 -r 50 -t 40s --html resultados/5_carga_pico_k8s.html
+~/.venvs/locust/bin/python -m locust -f locustfile_oswin.py --host $GATEWAY --autostart -u 300 -r 20 -t 2m --html resultados/6_estres_k8s.html
+```
+
+Mientras corre la prueba de estrés se puede ver cómo aparecen las réplicas del Gateway con `kubectl get hpa -n ferreteria-cafetera -w`.
+
