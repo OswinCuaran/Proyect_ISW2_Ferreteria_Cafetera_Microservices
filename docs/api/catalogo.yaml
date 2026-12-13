@@ -1,0 +1,513 @@
+openapi: 3.0.3
+info:
+  title: API de Catálogo · Ferretería Cafetera
+  version: 1.0.0
+  description: Microservicio de Catálogo, construido en Express con su propia base de datos (catalogo_db). Solo se consume a través del API Gateway (Laravel), que valida el token de Sanctum y el rol del usuario y quita el prefijo `/api/catalogo` antes de reenviar la petición con el token interno.
+servers:
+- url: http://localhost:8000/api/catalogo
+  description: A través del API Gateway (Docker Compose)
+- url: http://localhost:30080/api/catalogo
+  description: A través del API Gateway (Kubernetes, NodePort)
+tags:
+- name: Productos
+  description: Productos de la ferretería (REQ-F-005 y REQ-F-006)
+- name: Categorías
+  description: Categorías y subcategorías (REQ-F-005)
+security:
+- tokenSanctum: []
+paths:
+  /products:
+    get:
+      tags:
+      - Productos
+      summary: Busca y filtra productos
+      description: 'Reportes también lo usa de forma interna.
+
+        Roles permitidos: Administrador, Operador y Vendedor.'
+      parameters:
+      - name: search
+        in: query
+        schema:
+          type: string
+        description: Texto a buscar en el nombre o el código
+      - name: category_id
+        in: query
+        schema:
+          type: integer
+      - name: supplier_id
+        in: query
+        schema:
+          type: integer
+      - name: is_active
+        in: query
+        schema:
+          type: boolean
+      responses:
+        '200':
+          description: Productos encontrados
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Producto'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+    post:
+      tags:
+      - Productos
+      summary: Crea un producto
+      description: 'Antes de guardarlo valida con Proveedores que el proveedor exista y esté activo.
+
+        Roles permitidos: Administrador.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductoNuevo'
+      responses:
+        '201':
+          description: Producto creado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Producto registrado correctamente
+                  product:
+                    $ref: '#/components/schemas/Producto'
+        '400':
+          $ref: '#/components/responses/DatosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '409':
+          $ref: '#/components/responses/Duplicado'
+  /products/{id}:
+    get:
+      tags:
+      - Productos
+      summary: Consulta un producto
+      description: 'Inventario y Compras también lo usan de forma interna.
+
+        Roles permitidos: Administrador, Operador y Vendedor.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Datos del producto
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Producto'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+    put:
+      tags:
+      - Productos
+      summary: Actualiza un producto
+      description: 'Roles permitidos: Administrador.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductoNuevo'
+      responses:
+        '200':
+          description: Producto actualizado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Producto actualizado correctamente
+                  product:
+                    $ref: '#/components/schemas/Producto'
+        '400':
+          $ref: '#/components/responses/DatosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '409':
+          $ref: '#/components/responses/Duplicado'
+  /products/{id}/deactivate:
+    patch:
+      tags:
+      - Productos
+      summary: Da de baja un producto
+      description: 'Baja lógica: no se elimina, para conservar el historial.
+
+        Roles permitidos: Administrador.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Producto dado de baja
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Producto dado de baja correctamente
+                  product:
+                    $ref: '#/components/schemas/Producto'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+  /categories:
+    get:
+      tags:
+      - Categorías
+      summary: Lista las categorías y subcategorías
+      description: 'Roles permitidos: Administrador, Operador y Vendedor.'
+      parameters:
+      - name: parent_category_id
+        in: query
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Lista de categorías
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Categoria'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+    post:
+      tags:
+      - Categorías
+      summary: Crea una categoría o subcategoría
+      description: 'Roles permitidos: Administrador.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoriaNueva'
+      responses:
+        '201':
+          description: Categoría creada
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Categoría registrada correctamente
+                  category:
+                    $ref: '#/components/schemas/Categoria'
+        '400':
+          $ref: '#/components/responses/DatosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '409':
+          $ref: '#/components/responses/Duplicado'
+  /categories/{id}:
+    put:
+      tags:
+      - Categorías
+      summary: Actualiza una categoría
+      description: 'Roles permitidos: Administrador.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoriaNueva'
+      responses:
+        '200':
+          description: Categoría actualizada
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Categoría actualizada correctamente
+                  category:
+                    $ref: '#/components/schemas/Categoria'
+        '400':
+          $ref: '#/components/responses/DatosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '409':
+          $ref: '#/components/responses/Duplicado'
+    delete:
+      tags:
+      - Categorías
+      summary: Elimina una categoría
+      description: 'Solo si no tiene productos ni subcategorías (si los tiene, responde 409 CATEGORIA_EN_USO).
+
+        Roles permitidos: Administrador.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Categoría eliminada
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Categoría eliminada correctamente
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '409':
+          description: La categoría tiene productos o subcategorías (error CATEGORIA_EN_USO)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+components:
+  securitySchemes:
+    tokenSanctum:
+      type: http
+      scheme: bearer
+      description: Token de Sanctum que entrega el Gateway en POST /api/login
+  schemas:
+    Producto:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1024
+        code:
+          type: string
+          maxLength: 30
+          example: ELE-CAB-12
+        name:
+          type: string
+          maxLength: 150
+          example: Cable eléctrico calibre 12 AWG
+        description:
+          type: string
+          nullable: true
+          example: Cable de cobre THHN para instalaciones residenciales
+        category_id:
+          type: integer
+          example: 8
+        supplier_id:
+          type: integer
+          example: 7
+          description: 'Se valida contra Proveedores: debe existir y estar activo'
+        unit_of_measure:
+          type: string
+          enum:
+          - UNIDAD
+          - PAR
+          - CAJA
+          - METRO
+          - ROLLO
+          - KILOGRAMO
+          - BULTO
+          - LITRO
+          - GALON
+          example: METRO
+        sale_price:
+          type: number
+          minimum: 0
+          example: 3200
+        category:
+          type: string
+          example: Cables y alambres
+          description: Nombre de la categoría
+        is_active:
+          type: boolean
+          example: true
+    ProductoNuevo:
+      type: object
+      required:
+      - code
+      - name
+      - category_id
+      - supplier_id
+      - unit_of_measure
+      - sale_price
+      properties:
+        code:
+          type: string
+          maxLength: 30
+          example: ELE-CAB-12
+        name:
+          type: string
+          maxLength: 150
+          example: Cable eléctrico calibre 12 AWG
+        description:
+          type: string
+          nullable: true
+          example: Cable de cobre THHN para instalaciones residenciales
+        category_id:
+          type: integer
+          example: 8
+        supplier_id:
+          type: integer
+          example: 7
+          description: 'Se valida contra Proveedores: debe existir y estar activo'
+        unit_of_measure:
+          type: string
+          enum:
+          - UNIDAD
+          - PAR
+          - CAJA
+          - METRO
+          - ROLLO
+          - KILOGRAMO
+          - BULTO
+          - LITRO
+          - GALON
+          example: METRO
+        sale_price:
+          type: number
+          minimum: 0
+          example: 3200
+    Categoria:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 8
+        name:
+          type: string
+          maxLength: 100
+          example: Cables y alambres
+        description:
+          type: string
+          nullable: true
+          maxLength: 255
+        parent_category_id:
+          type: integer
+          nullable: true
+          example: 2
+          description: Vacío si es una categoría principal
+        is_active:
+          type: boolean
+          example: true
+    CategoriaNueva:
+      type: object
+      required:
+      - name
+      properties:
+        name:
+          type: string
+          maxLength: 100
+          example: Cables y alambres
+        description:
+          type: string
+          nullable: true
+          maxLength: 255
+        parent_category_id:
+          type: integer
+          nullable: true
+          example: 2
+          description: Vacío si es una categoría principal
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+          example: DATOS_INVALIDOS
+        message:
+          type: string
+          example: Los datos enviados no son válidos
+        correlation_id:
+          type: string
+          example: 3f2a9c1e-7b4d-4e8a-9f61-2c5d8e0a1b47
+        errors:
+          type: object
+          additionalProperties: true
+          description: Detalle por campo, solo en errores de validación
+  responses:
+    DatosInvalidos:
+      description: Los datos enviados no son válidos (error DATOS_INVALIDOS)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NoAutenticado:
+      description: Falta el token o no es válido (lo responde el Gateway)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    SinPermiso:
+      description: El rol del usuario no tiene permiso para esta operación (lo responde el Gateway)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NoEncontrado:
+      description: El recurso no existe (error NO_ENCONTRADO)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Duplicado:
+      description: Registro duplicado (error DUPLICADO)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'

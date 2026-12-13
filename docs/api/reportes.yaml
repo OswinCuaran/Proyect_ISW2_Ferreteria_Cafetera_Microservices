@@ -1,0 +1,380 @@
+openapi: 3.0.3
+info:
+  title: API de Reportes y dashboard · Ferretería Cafetera
+  version: 1.0.0
+  description: 'Microservicio de Reportes, construido en Flask. Es un servicio sin estado y no tiene base de datos: calcula los reportes en el momento con los datos que consulta a Inventario, Catálogo y Compras. Solo se consume a través del API Gateway (Laravel), que valida el token de Sanctum y el rol del usuario y quita el prefijo `/api/reportes`.'
+servers:
+- url: http://localhost:8000/api/reportes
+  description: A través del API Gateway (Docker Compose)
+- url: http://localhost:30080/api/reportes
+  description: A través del API Gateway (Kubernetes, NodePort)
+tags:
+- name: Reportes
+  description: Existencias, valorización, rotación y sugerencias (REQ-F-016 y REQ-F-017)
+- name: Dashboard
+  description: Panel de indicadores (REQ-F-018)
+security:
+- tokenSanctum: []
+paths:
+  /stock:
+    get:
+      tags:
+      - Reportes
+      summary: Existencias actuales por producto y bodega
+      description: 'Roles permitidos: Administrador.'
+      parameters:
+      - name: warehouse_id
+        in: query
+        schema:
+          type: integer
+        description: Filtra por bodega
+      - name: category_id
+        in: query
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Existencias
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Existencia'
+        '400':
+          $ref: '#/components/responses/DatosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '503':
+          $ref: '#/components/responses/ServicioNoDisponible'
+  /valuation:
+    get:
+      tags:
+      - Reportes
+      summary: Valorización del inventario
+      description: 'Roles permitidos: Administrador.'
+      parameters:
+      - name: warehouse_id
+        in: query
+        schema:
+          type: integer
+        description: Filtra por bodega
+      responses:
+        '200':
+          description: Valor del inventario
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Valorizacion'
+        '400':
+          $ref: '#/components/responses/DatosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '503':
+          $ref: '#/components/responses/ServicioNoDisponible'
+  /rotation:
+    get:
+      tags:
+      - Reportes
+      summary: Productos de mayor y menor rotación
+      description: 'Roles permitidos: Administrador.'
+      parameters:
+      - name: from
+        in: query
+        schema:
+          type: string
+          format: date
+        description: Fecha inicial (AAAA-MM-DD)
+        required: true
+      - name: to
+        in: query
+        schema:
+          type: string
+          format: date
+        description: Fecha final (AAAA-MM-DD)
+        required: true
+      - name: warehouse_id
+        in: query
+        schema:
+          type: integer
+        description: Filtra por bodega
+      - name: limit
+        in: query
+        schema:
+          type: integer
+        description: Productos en cada lista (por defecto 5)
+      responses:
+        '200':
+          description: Rotación en el periodo
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Rotacion'
+        '400':
+          $ref: '#/components/responses/DatosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '503':
+          $ref: '#/components/responses/ServicioNoDisponible'
+  /suggestions:
+    get:
+      tags:
+      - Reportes
+      summary: Sugerencias de reabastecimiento
+      description: 'Calcula cuándo y cuánto pedir según la rotación de los últimos 30 días y la temporada. Solo se muestran, no crean órdenes.
+
+        Roles permitidos: Administrador.'
+      parameters:
+      - name: warehouse_id
+        in: query
+        schema:
+          type: integer
+        description: Filtra por bodega
+      responses:
+        '200':
+          description: Sugerencias
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Sugerencia'
+        '400':
+          $ref: '#/components/responses/DatosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '503':
+          $ref: '#/components/responses/ServicioNoDisponible'
+  /dashboard:
+    get:
+      tags:
+      - Dashboard
+      summary: Indicadores clave del inventario
+      description: 'Roles permitidos: Administrador.'
+      responses:
+        '200':
+          description: Indicadores
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dashboard'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '503':
+          $ref: '#/components/responses/ServicioNoDisponible'
+components:
+  securitySchemes:
+    tokenSanctum:
+      type: http
+      scheme: bearer
+      description: Token de Sanctum que entrega el Gateway en POST /api/login
+  schemas:
+    Existencia:
+      type: object
+      properties:
+        product_id:
+          type: integer
+          example: 1024
+        code:
+          type: string
+          example: ELE-CAB-12
+        name:
+          type: string
+          example: Cable eléctrico calibre 12 AWG
+        category:
+          type: string
+          example: Cables y alambres
+        warehouse_id:
+          type: integer
+          example: 1
+        warehouse:
+          type: string
+          example: Bodega Manizales
+        quantity:
+          type: number
+          example: 238
+        minimum_stock:
+          type: number
+          example: 50
+    Valorizacion:
+      type: object
+      properties:
+        total_value:
+          type: number
+          example: 184500000
+        by_warehouse:
+          type: array
+          items:
+            type: object
+            properties:
+              warehouse_id:
+                type: integer
+                example: 1
+              warehouse:
+                type: string
+                example: Bodega Manizales
+              value:
+                type: number
+                example: 112300000
+        products:
+          type: array
+          items:
+            type: object
+            properties:
+              product_id:
+                type: integer
+                example: 1024
+              name:
+                type: string
+                example: Cable eléctrico calibre 12 AWG
+              quantity:
+                type: number
+                example: 312.5
+              unit_price:
+                type: number
+                example: 3200
+              value:
+                type: number
+                example: 1000000
+    Rotacion:
+      type: object
+      properties:
+        highest_rotation:
+          type: array
+          items:
+            type: object
+            properties:
+              product_id:
+                type: integer
+                example: 1024
+              name:
+                type: string
+                example: Cable eléctrico calibre 12 AWG
+              units_sold:
+                type: number
+                example: 420
+              average_stock:
+                type: number
+                example: 175
+              rotation_index:
+                type: number
+                example: 2.4
+        lowest_rotation:
+          type: array
+          items:
+            type: object
+            properties:
+              product_id:
+                type: integer
+                example: 1024
+              name:
+                type: string
+                example: Cable eléctrico calibre 12 AWG
+              units_sold:
+                type: number
+                example: 420
+              average_stock:
+                type: number
+                example: 175
+              rotation_index:
+                type: number
+                example: 2.4
+    Sugerencia:
+      type: object
+      properties:
+        product_id:
+          type: integer
+          example: 1024
+        name:
+          type: string
+          example: Cable eléctrico calibre 12 AWG
+        warehouse_id:
+          type: integer
+          example: 3
+        suggested_quantity:
+          type: number
+          example: 150
+        suggested_date:
+          type: string
+          format: date
+          example: '2026-12-15'
+        season:
+          type: string
+          nullable: true
+          example: Fin de año
+    Dashboard:
+      type: object
+      properties:
+        total_inventory_value:
+          type: number
+          example: 184500000
+        products_out_of_stock:
+          type: integer
+          example: 4
+        products_below_minimum:
+          type: integer
+          example: 17
+        average_rotation:
+          type: number
+          example: 2.4
+        calculated_at:
+          type: string
+          format: date-time
+          example: '2026-12-11T15:42:10Z'
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+          example: DATOS_INVALIDOS
+        message:
+          type: string
+          example: Los datos enviados no son válidos
+        correlation_id:
+          type: string
+          example: 3f2a9c1e-7b4d-4e8a-9f61-2c5d8e0a1b47
+        errors:
+          type: object
+          additionalProperties: true
+          description: Detalle por campo, solo en errores de validación
+  responses:
+    DatosInvalidos:
+      description: Los datos enviados no son válidos (error DATOS_INVALIDOS)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NoAutenticado:
+      description: Falta el token o no es válido (lo responde el Gateway)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    SinPermiso:
+      description: El rol del usuario no tiene permiso para esta operación (lo responde el Gateway)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NoEncontrado:
+      description: El recurso no existe (error NO_ENCONTRADO)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    ServicioNoDisponible:
+      description: Un servicio necesario no responde (error SERVICIO_NO_DISPONIBLE)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'

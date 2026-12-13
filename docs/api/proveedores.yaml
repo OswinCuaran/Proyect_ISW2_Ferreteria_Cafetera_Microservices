@@ -1,0 +1,461 @@
+openapi: 3.0.3
+info:
+  title: API de Proveedores · Ferretería Cafetera
+  version: 1.0.0
+  description: Microservicio de Proveedores, construido en Django con su propia base de datos (proveedores_db). Solo se consume a través del API Gateway (Laravel), que valida el token de Sanctum y el rol del usuario y quita el prefijo `/api/proveedores` antes de reenviar la petición con el token interno.
+servers:
+- url: http://localhost:8000/api/proveedores
+  description: A través del API Gateway (Docker Compose)
+- url: http://localhost:30080/api/proveedores
+  description: A través del API Gateway (Kubernetes, NodePort)
+tags:
+- name: Proveedores
+  description: Registro y gestión de proveedores (REQ-F-004)
+- name: Contactos
+  description: Personas de contacto de cada proveedor
+security:
+- tokenSanctum: []
+paths:
+  /:
+    get:
+      tags:
+      - Proveedores
+      summary: Lista y busca proveedores
+      description: 'Roles permitidos: Administrador.'
+      parameters:
+      - name: search
+        in: query
+        schema:
+          type: string
+        description: Busca por NIT o razón social
+      - name: is_active
+        in: query
+        schema:
+          type: boolean
+      responses:
+        '200':
+          description: Lista de proveedores
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Proveedor'
+        '400':
+          $ref: '#/components/responses/DatosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+    post:
+      tags:
+      - Proveedores
+      summary: Registra un proveedor
+      description: 'Roles permitidos: Administrador.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProveedorNuevo'
+      responses:
+        '201':
+          description: Proveedor registrado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Proveedor registrado correctamente
+                  supplier:
+                    $ref: '#/components/schemas/Proveedor'
+        '400':
+          $ref: '#/components/responses/DatosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '409':
+          $ref: '#/components/responses/Duplicado'
+  /{id}:
+    get:
+      tags:
+      - Proveedores
+      summary: Consulta un proveedor
+      description: 'Catálogo también lo usa de forma interna para validar que el proveedor exista y esté activo.
+
+        Roles permitidos: Administrador.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Datos del proveedor
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Proveedor'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+    put:
+      tags:
+      - Proveedores
+      summary: Actualiza un proveedor
+      description: 'Roles permitidos: Administrador.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProveedorNuevo'
+      responses:
+        '200':
+          description: Proveedor actualizado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Proveedor actualizado correctamente
+                  supplier:
+                    $ref: '#/components/schemas/Proveedor'
+        '400':
+          $ref: '#/components/responses/DatosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '409':
+          $ref: '#/components/responses/Duplicado'
+  /{id}/deactivate:
+    patch:
+      tags:
+      - Proveedores
+      summary: Da de baja un proveedor
+      description: 'No se borra: se desactiva (is_active = false) para conservar el historial.
+
+        Roles permitidos: Administrador.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Proveedor dado de baja
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Proveedor dado de baja correctamente
+                  supplier:
+                    $ref: '#/components/schemas/Proveedor'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+  /{id}/contacts:
+    get:
+      tags:
+      - Contactos
+      summary: Lista los contactos de un proveedor
+      description: 'Roles permitidos: Administrador.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Contactos del proveedor
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Contacto'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+    post:
+      tags:
+      - Contactos
+      summary: Agrega un contacto a un proveedor
+      description: 'Si el contacto se marca como principal, el anterior deja de serlo.
+
+        Roles permitidos: Administrador.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContactoNuevo'
+      responses:
+        '201':
+          description: Contacto agregado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Contacto agregado correctamente
+                  contact:
+                    $ref: '#/components/schemas/Contacto'
+        '400':
+          $ref: '#/components/responses/DatosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+components:
+  securitySchemes:
+    tokenSanctum:
+      type: http
+      scheme: bearer
+      description: Token de Sanctum que entrega el Gateway en POST /api/login
+  schemas:
+    Proveedor:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 7
+        nit:
+          type: string
+          maxLength: 20
+          example: 900123456-7
+        person_type:
+          type: string
+          enum:
+          - NATURAL
+          - JURIDICA
+          example: JURIDICA
+        legal_name:
+          type: string
+          maxLength: 150
+          example: Distribuidora Andina de Materiales S.A.S.
+        trade_name:
+          type: string
+          nullable: true
+          maxLength: 150
+          example: DisAndina
+        phone:
+          type: string
+          maxLength: 20
+          example: '6048890011'
+        email:
+          type: string
+          format: email
+          maxLength: 120
+          example: ventas@disandina.co
+        address:
+          type: string
+          maxLength: 150
+          example: 'Calle 30 # 52-14'
+        city:
+          type: string
+          maxLength: 60
+          example: Medellín
+        delivery_days:
+          type: integer
+          minimum: 1
+          example: 3
+        is_active:
+          type: boolean
+          example: true
+    ProveedorNuevo:
+      type: object
+      required:
+      - nit
+      - person_type
+      - legal_name
+      - phone
+      - email
+      - address
+      - city
+      properties:
+        nit:
+          type: string
+          maxLength: 20
+          example: 900123456-7
+        person_type:
+          type: string
+          enum:
+          - NATURAL
+          - JURIDICA
+          example: JURIDICA
+        legal_name:
+          type: string
+          maxLength: 150
+          example: Distribuidora Andina de Materiales S.A.S.
+        trade_name:
+          type: string
+          nullable: true
+          maxLength: 150
+          example: DisAndina
+        phone:
+          type: string
+          maxLength: 20
+          example: '6048890011'
+        email:
+          type: string
+          format: email
+          maxLength: 120
+          example: ventas@disandina.co
+        address:
+          type: string
+          maxLength: 150
+          example: 'Calle 30 # 52-14'
+        city:
+          type: string
+          maxLength: 60
+          example: Medellín
+        delivery_days:
+          type: integer
+          minimum: 1
+          example: 3
+    Contacto:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 15
+        supplier_id:
+          type: integer
+          example: 7
+        name:
+          type: string
+          maxLength: 100
+          example: Carlos Restrepo
+        position:
+          type: string
+          nullable: true
+          maxLength: 60
+          example: Asesor comercial
+        phone:
+          type: string
+          maxLength: 20
+          example: '3104567890'
+        email:
+          type: string
+          format: email
+          nullable: true
+          maxLength: 120
+          example: carlos.restrepo@disandina.co
+        is_primary:
+          type: boolean
+          default: false
+    ContactoNuevo:
+      type: object
+      required:
+      - name
+      - phone
+      properties:
+        name:
+          type: string
+          maxLength: 100
+          example: Carlos Restrepo
+        position:
+          type: string
+          nullable: true
+          maxLength: 60
+          example: Asesor comercial
+        phone:
+          type: string
+          maxLength: 20
+          example: '3104567890'
+        email:
+          type: string
+          format: email
+          nullable: true
+          maxLength: 120
+          example: carlos.restrepo@disandina.co
+        is_primary:
+          type: boolean
+          default: false
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+          example: DATOS_INVALIDOS
+        message:
+          type: string
+          example: Los datos enviados no son válidos
+        correlation_id:
+          type: string
+          example: 3f2a9c1e-7b4d-4e8a-9f61-2c5d8e0a1b47
+        errors:
+          type: object
+          additionalProperties: true
+          description: Detalle por campo, solo en errores de validación
+  responses:
+    DatosInvalidos:
+      description: Los datos enviados no son válidos (error DATOS_INVALIDOS)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NoAutenticado:
+      description: Falta el token o no es válido (lo responde el Gateway)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    SinPermiso:
+      description: El rol del usuario no tiene permiso para esta operación (lo responde el Gateway)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NoEncontrado:
+      description: El recurso no existe (error NO_ENCONTRADO)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Duplicado:
+      description: Registro duplicado (error DUPLICADO)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
